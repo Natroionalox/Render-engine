@@ -2,7 +2,7 @@ class Scene{
     canvas: HTMLCanvasElement;
     ctx: CanvasRenderingContext2D | null;
     meshList: Mesh[];
-    camera: CameraOrtographic;
+    camera: CameraOrtographic|Camera1Point;
     constructor(canvas = <HTMLCanvasElement> document.getElementById("canvas"), ctx =  canvas.getContext("2d"), meshList = [], camera = new CameraOrtographic){
         this.canvas = canvas;
         this.ctx = ctx;
@@ -62,9 +62,9 @@ class CameraOrtographic extends Object2D{
         this.zoom = zoom;
     }
     move(force: Vector3) {
-        this.x += force.x;
-        this.y += force.y;
-        this.zoom += force.z;
+        this.x += force.x*this.zoom;
+        this.y += force.y*this.zoom;
+        this.zoom += force.z*this.zoom;
         this.draw();
     }
     rotate(force: number){
@@ -95,6 +95,59 @@ class CameraOrtographic extends Object2D{
                     scene.ctx?.lineTo(
                         centreX+((dx2*Math.cos(this.rotation) - (dy2*-Math.sin(this.rotation))) / distanceMod),
                         centreY+((dx2*Math.sin(this.rotation) - (dy2*Math.cos(this.rotation))) / distanceMod));
+                    scene.ctx?.stroke();
+                }
+            }
+        }
+    }
+}
+
+
+class Camera1Point extends Object2D{
+    z: number;
+    rotation: number;
+    focal: number;
+    constructor(x: number = 0, y: number = 0, z: number = 1, rotation = 0, focal: number = 4){
+        super(x, y);
+        this.rotation = rotation;
+        this.z = z;
+        this.focal = focal;
+    }
+    move(force: Vector3) {
+        this.x += force.x*this.z;
+        this.y += force.y*this.z;
+        this.z += force.z;
+        this.draw();
+    }
+    rotate(force: number){
+        this.rotation += force;
+        this.draw();
+    }
+    draw(): void{
+        scene.clear();
+        scene.ctx?.beginPath();
+        scene.ctx?.moveTo(0, (scene.canvas.height/2));
+        scene.ctx?.lineTo((scene.canvas.width), (scene.canvas.height/2));
+        scene.ctx?.stroke();
+        const centreX = scene.canvas.width/2
+        const centreY = scene.canvas.height/2
+        for(const mesh of scene.meshList){
+            for(const face of mesh.faces){
+                for(const edge of face.edges){
+                    const distanceMod1: number = this.focal/Math.abs(edge.vertex1.z-this.z)
+                    const distanceMod2: number = this.focal/Math.abs(edge.vertex2.z-this.z)
+                    const dx1 = ((edge.vertex1.x)-scene.camera.x)
+                    const dy1 = ((edge.vertex1.y)-scene.camera.y)
+                    const dx2 = ((edge.vertex2.x)-scene.camera.x)
+                    const dy2 = ((edge.vertex2.y)-scene.camera.y)
+                    scene.ctx?.beginPath();
+                    scene.ctx?.moveTo(
+                        centreX+((dx1*Math.cos(this.rotation) - (dy1*-Math.sin(this.rotation))) * distanceMod1),
+                        centreY+((dx1*Math.sin(this.rotation) - (dy1*Math.cos(this.rotation))) * distanceMod1));
+
+                    scene.ctx?.lineTo(
+                        centreX+((dx2*Math.cos(this.rotation) - (dy2*-Math.sin(this.rotation))) * distanceMod2),
+                        centreY+((dx2*Math.sin(this.rotation) - (dy2*Math.cos(this.rotation))) * distanceMod2));
                     scene.ctx?.stroke();
                 }
             }
@@ -256,4 +309,5 @@ input?.addEventListener('change', (e: Event) => {
             newMesh(fr.result);
         }else console.error("Contents of file arent string type")
     }
+    input.blur();
 })

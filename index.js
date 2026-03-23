@@ -84,9 +84,9 @@ var CameraOrtographic = /** @class */ (function (_super) {
         return _this;
     }
     CameraOrtographic.prototype.move = function (force) {
-        this.x += force.x;
-        this.y += force.y;
-        this.zoom += force.z;
+        this.x += force.x * this.zoom;
+        this.y += force.y * this.zoom;
+        this.zoom += force.z * this.zoom;
         this.draw();
     };
     CameraOrtographic.prototype.rotate = function (force) {
@@ -122,6 +122,61 @@ var CameraOrtographic = /** @class */ (function (_super) {
         }
     };
     return CameraOrtographic;
+}(Object2D));
+var Camera1Point = /** @class */ (function (_super) {
+    __extends(Camera1Point, _super);
+    function Camera1Point(x, y, z, rotation, focal) {
+        if (x === void 0) { x = 0; }
+        if (y === void 0) { y = 0; }
+        if (z === void 0) { z = 1; }
+        if (rotation === void 0) { rotation = 0; }
+        if (focal === void 0) { focal = 4; }
+        var _this = _super.call(this, x, y) || this;
+        _this.rotation = rotation;
+        _this.z = z;
+        _this.focal = focal;
+        return _this;
+    }
+    Camera1Point.prototype.move = function (force) {
+        this.x += force.x * this.z;
+        this.y += force.y * this.z;
+        this.z += force.z;
+        this.draw();
+    };
+    Camera1Point.prototype.rotate = function (force) {
+        this.rotation += force;
+        this.draw();
+    };
+    Camera1Point.prototype.draw = function () {
+        var _a, _b, _c, _d, _e, _f, _g, _h;
+        scene.clear();
+        (_a = scene.ctx) === null || _a === void 0 ? void 0 : _a.beginPath();
+        (_b = scene.ctx) === null || _b === void 0 ? void 0 : _b.moveTo(0, (scene.canvas.height / 2));
+        (_c = scene.ctx) === null || _c === void 0 ? void 0 : _c.lineTo((scene.canvas.width), (scene.canvas.height / 2));
+        (_d = scene.ctx) === null || _d === void 0 ? void 0 : _d.stroke();
+        var centreX = scene.canvas.width / 2;
+        var centreY = scene.canvas.height / 2;
+        for (var _i = 0, _j = scene.meshList; _i < _j.length; _i++) {
+            var mesh = _j[_i];
+            for (var _k = 0, _l = mesh.faces; _k < _l.length; _k++) {
+                var face = _l[_k];
+                for (var _m = 0, _o = face.edges; _m < _o.length; _m++) {
+                    var edge = _o[_m];
+                    var distanceMod1 = this.focal / Math.abs(edge.vertex1.z - this.z);
+                    var distanceMod2 = this.focal / Math.abs(edge.vertex2.z - this.z);
+                    var dx1 = ((edge.vertex1.x) - scene.camera.x);
+                    var dy1 = ((edge.vertex1.y) - scene.camera.y);
+                    var dx2 = ((edge.vertex2.x) - scene.camera.x);
+                    var dy2 = ((edge.vertex2.y) - scene.camera.y);
+                    (_e = scene.ctx) === null || _e === void 0 ? void 0 : _e.beginPath();
+                    (_f = scene.ctx) === null || _f === void 0 ? void 0 : _f.moveTo(centreX + ((dx1 * Math.cos(this.rotation) - (dy1 * -Math.sin(this.rotation))) * distanceMod1), centreY + ((dx1 * Math.sin(this.rotation) - (dy1 * Math.cos(this.rotation))) * distanceMod1));
+                    (_g = scene.ctx) === null || _g === void 0 ? void 0 : _g.lineTo(centreX + ((dx2 * Math.cos(this.rotation) - (dy2 * -Math.sin(this.rotation))) * distanceMod2), centreY + ((dx2 * Math.sin(this.rotation) - (dy2 * Math.cos(this.rotation))) * distanceMod2));
+                    (_h = scene.ctx) === null || _h === void 0 ? void 0 : _h.stroke();
+                }
+            }
+        }
+    };
+    return Camera1Point;
 }(Object2D));
 var Edge3 = /** @class */ (function () {
     function Edge3(vertex1, vertex2) {
@@ -260,4 +315,5 @@ input === null || input === void 0 ? void 0 : input.addEventListener('change', f
         else
             console.error("Contents of file arent string type");
     };
+    input.blur();
 });
